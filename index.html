@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enhanced Identity Card</title>
+    <style>
+        body { font-family: Arial, sans-serif; }
+        #stats, #history { margin-top: 20px; }
+    </style>
+</head>
+<body>
+    <h1>Identity Card</h1>
+    <label for="name">Name:</label>
+    <input type="text" id="name"><br>
+    <label for="dob">Date of Birth:</label>
+    <input type="date" id="dob"><br>
+    <button id="saveBtn">Save Entry</button>
+    <button id="exportBtn">Export Data</button>
+    <button id="importBtn">Import Data</button>
+    <div id="stats">
+        <h2>Stats</h2>
+        <p id="streakCounter">Current Streak: 0</p>
+    </div>
+    <div id="history">
+        <h2>Entry History</h2>
+        <ul id="entryList"></ul>
+    </div>
+    <script>
+        const saveBtn = document.getElementById('saveBtn');
+        const nameInput = document.getElementById('name');
+        const dobInput = document.getElementById('dob');
+        const entryList = document.getElementById('entryList');
+        const streakCounter = document.getElementById('streakCounter');
+        let entryHistory = JSON.parse(localStorage.getItem('entryHistory')) || [];
+        let currentStreak = localStorage.getItem('currentStreak') || 0;
+
+        function updateUI() {
+            entryList.innerHTML = '';
+            entryHistory.forEach(entry => {
+                const li = document.createElement('li');
+                li.textContent = `Name: ${entry.name}, DOB: ${entry.dob}`;
+                entryList.appendChild(li);
+            });
+            streakCounter.textContent = `Current Streak: ${currentStreak}`;
+        }
+
+        function saveEntry() {
+            const name = nameInput.value;
+            const dob = dobInput.value;
+            if (name && dob) {
+                const entry = { name, dob, date: new Date().toISOString() };
+                entryHistory.push(entry);
+                localStorage.setItem('entryHistory', JSON.stringify(entryHistory));
+                localStorage.setItem('currentStreak', parseInt(currentStreak) + 1);
+                currentStreak++; 
+                updateUI();
+                nameInput.value = '';
+                dobInput.value = '';
+            }
+        }
+
+        function exportData() {
+            const dataStr = JSON.stringify(entryHistory);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'entryHistory.json';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function importData(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    entryHistory = JSON.parse(e.target.result);
+                    localStorage.setItem('entryHistory', JSON.stringify(entryHistory));
+                    updateUI();
+                };
+                reader.readAsText(file);
+            }
+        }
+
+        saveBtn.addEventListener('click', saveEntry);
+        exportBtn.addEventListener('click', exportData);
+        importBtn.addEventListener('change', importData);
+        updateUI();
+    </script>
+</body>
+</html>
